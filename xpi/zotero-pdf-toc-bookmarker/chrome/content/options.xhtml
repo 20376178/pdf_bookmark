@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <title>添加 PDF 目录书签</title>
+  <script src="options.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      width: 560px;
+      margin: 0;
+      padding: 18px 20px 16px;
+      font: menu;
+      color: CanvasText;
+      background: Canvas;
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: 18px;
+      font-weight: 600;
+    }
+    .target {
+      margin-bottom: 14px;
+      padding: 10px;
+      border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+      border-radius: 4px;
+      background: color-mix(in srgb, CanvasText 4%, Canvas);
+      word-break: break-all;
+    }
+    label {
+      display: block;
+      margin: 12px 0 4px;
+      font-weight: 600;
+    }
+    input {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 30px;
+      padding: 4px 6px;
+      font: menu;
+    }
+    .hint {
+      margin-top: 4px;
+      color: color-mix(in srgb, CanvasText 68%, transparent);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .choice-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      min-height: 30px;
+    }
+    .choice {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0;
+      border: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
+      border-radius: 4px;
+      padding: 5px 8px;
+      font-weight: 500;
+    }
+    .choice input {
+      width: 16px;
+      min-height: 16px;
+      margin: 0;
+      padding: 0;
+    }
+    .buttons {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    button {
+      min-width: 86px;
+      min-height: 30px;
+      font: menu;
+    }
+  </style>
+</head>
+<body>
+  <h1>添加 PDF 目录书签</h1>
+  <div class="target">
+    <div id="item-title"></div>
+    <div id="file-path" class="hint"></div>
+  </div>
+
+  <label for="toc-pages">目录所在 PDF 页码</label>
+  <input id="toc-pages" placeholder="例如：11-20 或 6-9" />
+  <div class="hint">使用 PDF 阅读器显示的实际页码，不是书内页码。</div>
+
+  <div class="row">
+    <div>
+      <label for="page-offset">页码偏移量</label>
+      <input id="page-offset" placeholder="留空=目录最后一页" />
+      <div class="hint">实际 PDF 页码 = 目录中的页码 + 偏移量。</div>
+    </div>
+    <div>
+      <label>目录版式</label>
+      <div class="choice-group" id="toc-layout">
+        <label class="choice" for="toc-layout-double">
+          <input id="toc-layout-double" type="radio" name="toc-layout" value="double" />
+          <span>双栏</span>
+        </label>
+        <label class="choice" for="toc-layout-single">
+          <input id="toc-layout-single" type="radio" name="toc-layout" value="single" />
+          <span>单栏</span>
+        </label>
+      </div>
+      <div class="hint">默认双栏；老书单栏目录选单栏。</div>
+    </div>
+  </div>
+
+  <div class="buttons">
+    <button id="cancel" type="button">取消</button>
+    <button id="ok" type="button">开始</button>
+  </div>
+</body>
+</html>

@@ -1,0 +1,24 @@
+[Unit]
+Description=PDF Bookmark Web
+After=network.target
+
+[Service]
+User=pdfbookmark
+Group=pdfbookmark
+WorkingDirectory=/opt/pdf-bookmark-web
+Environment=PDF_BOOKMARK_JOBS_DIR=/var/lib/pdf-bookmark-web/jobs
+Environment=PDF_BOOKMARK_MAX_UPLOAD_BYTES=536870912
+Environment=PDF_BOOKMARK_PROCESS_TIMEOUT=900
+Environment=PDF_BOOKMARK_CLEANUP_SECONDS=21600
+Environment=PDF_BOOKMARK_ADMIN_USER=admin
+Environment=PDF_BOOKMARK_ADMIN_PASSWORD=pdfstats-ZqJYShtgtlyHEQ
+ExecStart=/opt/pdf-bookmark-web/.venv/bin/gunicorn --workers 2 --threads 2 --timeout 900 --bind 127.0.0.1:8000 app:app
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/pdf-bookmark-web
+
+[Install]
+WantedBy=multi-user.target

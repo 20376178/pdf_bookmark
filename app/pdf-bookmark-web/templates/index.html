@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="{{ html_lang }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ t.app_title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Bookmark Tool</p>
+          <h1>{{ t.app_title }}</h1>
+        </div>
+        <div class="top-actions">
+          <a class="ghost-link" href="{{ url_for('pdf_bookmark_intro', lang=current_lang) }}">{{ t.feature }}</a>
+          <a class="ghost-link" href="{{ url_for('help_page', lang=current_lang) }}">{{ t.help }}</a>
+          <a class="ghost-link" href="{{ url_for('privacy_page', lang=current_lang) }}">{{ t.privacy }}</a>
+          <a class="ghost-link" href="{{ url_for('downloads', lang=current_lang) }}">{{ t.downloads }}</a>
+          {% include "_language_switcher.html" %}
+          <div class="status-pill">{{ t.today_views.format(count=today_views) }}</div>
+        </div>
+      </header>
+
+      <section class="tool-panel">
+        <form class="tool-form" method="post" action="{{ url_for('process_pdf') }}" enctype="multipart/form-data" id="bookmark-form">
+          <div class="form-block upload-block">
+            <label class="field-label" for="pdf_file">{{ t.pdf_file }}</label>
+            <input class="file-input" type="file" id="pdf_file" name="pdf_file" accept="application/pdf,.pdf" required>
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              <span class="field-label">{{ t.toc_pages }}</span>
+              <input type="text" name="toc_pages" placeholder="{{ t.toc_pages_placeholder }}" required>
+            </label>
+
+            <label class="field">
+              <span class="field-label">{{ t.page_offset }}</span>
+              <input type="number" name="page_offset" placeholder="{{ t.page_offset_placeholder }}">
+            </label>
+
+            <label class="field">
+              <span class="field-label">{{ t.toc_layout }}</span>
+              <select name="toc_layout">
+                <option value="double" selected>{{ t.double_column }}</option>
+                <option value="single">{{ t.single_column }}</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="progress-box" id="progress-box" hidden>
+            <div class="progress-meta">
+              <span id="progress-text">{{ t.upload_prepare }}</span>
+              <span id="progress-percent">0%</span>
+            </div>
+            <progress id="upload-progress" value="0" max="100"></progress>
+          </div>
+
+          <p class="inline-error" id="form-error" hidden></p>
+
+          <div class="actions">
+            <button class="primary-button" type="submit" id="submit-button">{{ t.generate_pdf }}</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="footer-contact">
+        <p>{{ t.contact }}<a href="mailto:1094839750@qq.com">1094839750@qq.com</a>.</p>
+      </section>
+    </main>
+
+    <script>
+      const messages = {{ {
+        "generate_pdf": t.generate_pdf,
+        "uploading": t.uploading,
+        "uploading_with_speed": t.uploading_with_speed,
+        "upload_saving": t.upload_saving,
+        "upload_saved": t.upload_saved,
+        "upload_button": t.upload_button,
+        "saving_button": t.saving_button,
+        "submit_button": t.submit_button,
+        "created_job": t.created_job,
+        "upload_still_running": t.upload_still_running,
+        "choose_pdf_first": t.choose_pdf_first,
+        "server_save_failed": t.server_save_failed,
+        "upload_failed": t.upload_failed,
+        "network_failed": t.network_failed,
+        "submit_failed": t.submit_failed
+      } | tojson }};
+
+      function message(key, values = {}) {
+        return messages[key].replace(/\{(\w+)\}/g, (_match, name) => values[name] ?? "");
+      }
+
+      const form = document.getElementById("bookmark-form");
+      const fileInput = document.getElementById("pdf_file");
+      const button = document.getElementById("submit-button");
+      const progressBox = document.getElementById("progress-box");
+      const progressBar = document.getElementById("upload-progress");
+      const progressText = document.getElementById("progress-text");
+      const progressPercent = document.getElementById("progress-percent");
+      const formError = document.getElementById("form-error");
+      const uploadUrl = "{{ url_for('upload_pdf') }}";
+      let uploadXhr = null;
+      let uploadJobId = "";
+      let uploadState = "idle";
+
+      button.disabled = true;
+
+      function showError(text) {
+        formError.textContent = text;
+        formError.hidden = false;
+      }
+
+      function clearError() {
+        formError.hidden = true;
+        formError.textContent = "";
+      }
+
+      function updateProgress(event, startedAt) {
+        if (!event.lengthComputable) return;
+        const percent = Math.round((event.loaded / event.total) * 100);
+        const elapsedSeconds = Math.max((performance.now() - startedAt) / 1000, 0.1);
+        const loadedMb = event.loaded / 1024 / 1024;
+        const totalMb = event.total / 1024 / 1024;
+        const speedMb = loadedMb / elapsedSeconds;
+        progressBar.value = percent;
+        progressPercent.textContent = `${percent}%`;
+        progressText.textContent = message("uploading_with_speed", {
+          loaded: loadedMb.toFixed(1),
+          total: totalMb.toFixed(1),
+          speed: speedMb.toFixed(2)
+        });
+      }
+
+      fileInput.addEventListener("change", () => {
+        clearError();
+        uploadJobId = "";
+        uploadState = "idle";
+        button.disabled = true;
+
+        if (uploadXhr) {
+          uploadXhr.abort();
+          uploadXhr = null;
+        }
+        if (!fileInput.files || fileInput.files.length === 0) {
+          progressBox.hidden = true;
+          return;
+        }
+
+        const data = new FormData();
+        data.append("pdf_file", fileInput.files[0]);
+        const startedAt = performance.now();
+        let reachedServer = false;
+
+        uploadState = "uploading";
+        progressBox.hidden = false;
+        progressBar.value = 0;
+        progressPercent.textContent = "0%";
+        progressText.textContent = message("uploading");
+        button.textContent = message("upload_button");
+
+        uploadXhr = new XMLHttpRequest();
+        uploadXhr.open("POST", uploadUrl);
+        uploadXhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
+        uploadXhr.setRequestHeader("Accept", "application/json");
+        uploadXhr.upload.addEventListener("progress", (event) => updateProgress(event, startedAt));
+        uploadXhr.upload.addEventListener("load", () => {
+          reachedServer = true;
+          progressBar.value = 100;
+          progressPercent.textContent = "100%";
+          progressText.textContent = message("upload_saving");
+          button.textContent = message("saving_button");
+        });
+        uploadXhr.addEventListener("load", () => {
+          let payload = {};
+          try {
+            payload = JSON.parse(uploadXhr.responseText || "{}");
+          } catch (_error) {
+            payload = {};
+          }
+          if (uploadXhr.status >= 200 && uploadXhr.status < 300 && payload.job_id) {
+            uploadJobId = payload.job_id;
+            uploadState = "uploaded";
+            progressBar.value = 100;
+            progressPercent.textContent = "100%";
+            progressText.textContent = message("upload_saved");
+            button.disabled = false;
+            button.textContent = message("generate_pdf");
+            return;
+          }
+          uploadState = "failed";
+          showError(payload.message || (reachedServer ? message("server_save_failed") : message("upload_failed")));
+          button.disabled = true;
+          button.textContent = message("generate_pdf");
+        });
+        uploadXhr.addEventListener("error", () => {
+          uploadState = "failed";
+          showError(message("network_failed"));
+          button.disabled = true;
+          button.textContent = message("generate_pdf");
+        });
+        uploadXhr.send(data);
+      });
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        clearError();
+
+        if (uploadState === "uploading") {
+          showError(message("upload_still_running"));
+          return;
+        }
+        if (!uploadJobId) {
+          showError(message("choose_pdf_first"));
+          return;
+        }
+
+        button.disabled = true;
+        button.textContent = message("submit_button");
+
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", form.action);
+        xhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
+        xhr.setRequestHeader("Accept", "application/json");
+
+        xhr.addEventListener("load", () => {
+          let payload = {};
+          try {
+            payload = JSON.parse(xhr.responseText || "{}");
+          } catch (_error) {
+            payload = {};
+          }
+          if (xhr.status >= 200 && xhr.status < 300 && payload.job_url) {
+            progressText.textContent = message("created_job");
+            window.location.href = payload.job_url;
+            return;
+          }
+          showError(payload.message || message("submit_failed"));
+          button.disabled = false;
+          button.textContent = message("generate_pdf");
+        });
+
+        xhr.addEventListener("error", () => {
+          showError(message("network_failed"));
+          button.disabled = false;
+          button.textContent = message("generate_pdf");
+        });
+
+        const data = new FormData();
+        data.append("job_id", uploadJobId);
+        data.append("toc_pages", form.elements.toc_pages.value);
+        data.append("page_offset", form.elements.page_offset.value);
+        data.append("toc_layout", form.elements.toc_layout.value || "double");
+        xhr.send(data);
+      });
+    </script>
+  </body>
+</html>

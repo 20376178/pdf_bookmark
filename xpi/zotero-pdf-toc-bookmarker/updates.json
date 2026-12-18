@@ -1,0 +1,19 @@
+{
+  "addons": {
+    "pdf-toc-bookmarker@zotero.local": {
+      "updates": [
+        {
+          "version": "0.3.8",
+          "update_link": "http://8.134.210.87/zotero-pdf-toc-bookmarker/pdf-toc-bookmarker-0.3.8.xpi",
+          "update_hash": "sha256:63a3136cff1a099e9f62100b02d4f5ce580be7fc35f3d986096abb30e4670fa5",
+          "applications": {
+            "zotero": {
+              "strict_min_version": "9.0.4",
+              "strict_max_version": "9.*"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

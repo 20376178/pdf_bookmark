@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="{{ html_lang }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ t.processing }} - {{ t.app_title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <main class="page-shell result-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Bookmark Tool</p>
+          <h1 id="job-title">{{ t.processing_title }}</h1>
+        </div>
+        <div class="top-actions">
+          {% include "_language_switcher.html" %}
+          <a class="ghost-link" href="{{ url_for('index', lang=current_lang) }}">{{ t.back }}</a>
+        </div>
+      </header>
+
+      <section class="tool-panel result-panel">
+        <p class="result-message" id="job-message">{{ t.job_submitted }}</p>
+        <div class="status-box">
+          <span class="status-label">{{ t.current_status }}</span>
+          <strong id="job-state">{{ t.waiting_status }}</strong>
+        </div>
+
+        <div class="actions left-actions">
+          <a class="primary-button link-button disabled-link" id="download-link" aria-disabled="true" tabindex="-1">{{ t.download_pdf }}</a>
+        </div>
+
+        <details class="advanced logs" id="logs-panel" hidden>
+          <summary>{{ t.logs }}</summary>
+          <pre id="job-logs"></pre>
+        </details>
+      </section>
+    </main>
+    <script>
+      const statusUrl = "{{ url_for('job_status', job_id=job_id) }}";
+      const ui = {{ {
+        "lang": current_lang,
+        "job_submitted": t.job_submitted,
+        "processing": t.processing,
+        "completed": t.completed,
+        "failed": t.failed,
+        "status_refresh_failed": t.status_refresh_failed,
+        "state_uploaded": t.state_uploaded,
+        "state_queued": t.state_queued,
+        "state_running": t.state_running,
+        "state_completed": t.state_completed,
+        "state_failed": t.state_failed
+      } | tojson }};
+      const title = document.getElementById("job-title");
+      const message = document.getElementById("job-message");
+      const state = document.getElementById("job-state");
+      const link = document.getElementById("download-link");
+      const logsPanel = document.getElementById("logs-panel");
+      const logs = document.getElementById("job-logs");
+      const stateLabels = {
+        uploaded: ui.state_uploaded,
+        queued: ui.state_queued,
+        running: ui.state_running,
+        completed: ui.state_completed,
+        failed: ui.state_failed
+      };
+      const stateMessages = {
+        uploaded: ui.state_uploaded,
+        queued: ui.job_submitted,
+        running: ui.job_submitted,
+        completed: ui.state_completed,
+        failed: ui.state_failed
+      };
+
+      link.addEventListener("click", (event) => {
+        if (link.getAttribute("aria-disabled") === "true") {
+          event.preventDefault();
+        }
+      });
+
+      async function refreshStatus() {
+        const response = await fetch(statusUrl, { cache: "no-store" });
+        const data = await response.json();
+        message.textContent = (ui.lang === "zh" && data.message) || stateMessages[data.state] || ui.job_submitted;
+        state.textContent = stateLabels[data.state] || data.state || ui.processing;
+        if (data.logs) {
+          logs.textContent = data.logs;
+          logsPanel.hidden = false;
+        }
+        if (data.state === "completed") {
+          title.textContent = ui.completed;
+          message.className = "result-message success-text";
+          link.href = data.download_url;
+          link.classList.remove("disabled-link");
+          link.setAttribute("aria-disabled", "false");
+          link.removeAttribute("tabindex");
+          return;
+        }
+        if (data.state === "failed") {
+          title.textContent = ui.failed;
+          message.className = "result-message error-text";
+          return;
+        }
+        window.setTimeout(refreshStatus, 2000);
+      }
+
+      refreshStatus().catch(() => {
+        message.textContent = ui.status_refresh_failed;
+        message.className = "result-message error-text";
+      });
+    </script>
+  </body>
+</html>

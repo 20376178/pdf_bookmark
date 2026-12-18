@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="{{ html_lang }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="{{ t.help_meta }}">
+    <title>{{ t.help_h1 }} - {{ t.app_title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Bookmark Tool</p>
+          <h1>{{ t.help_h1 }}</h1>
+        </div>
+        <div class="top-actions">
+          {% include "_language_switcher.html" %}
+          <a class="ghost-link" href="{{ url_for('index', lang=current_lang) }}">{{ t.back_home }}</a>
+        </div>
+      </header>
+
+      <section class="content-panel">
+        <h2>{{ t.help_h2_1 }}</h2>
+        <p>{{ t.help_p1 }}</p>
+
+        <h2>{{ t.help_h2_2 }}</h2>
+        <p>{{ t.help_p2 }}</p>
+
+        <h2>{{ t.help_h2_3 }}</h2>
+        <p>{{ t.help_p3 }}</p>
+
+        <h2>{{ t.help_h2_4 }}</h2>
+        <ul>
+          <li>{{ t.help_l1 }}</li>
+          <li>{{ t.help_l2 }}</li>
+          <li>{{ t.help_l3 }}</li>
+          <li>{{ t.help_l4 }}</li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>

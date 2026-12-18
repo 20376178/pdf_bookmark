@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="{{ html_lang }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ t.completed if success else t.failed }} - {{ t.app_title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <main class="page-shell result-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Bookmark Tool</p>
+          <h1>{{ t.completed if success else t.failed }}</h1>
+        </div>
+        <div class="top-actions">
+          {% include "_language_switcher.html" %}
+          <a class="ghost-link" href="{{ url_for('index', lang=current_lang) }}">{{ t.back }}</a>
+        </div>
+      </header>
+
+      <section class="tool-panel result-panel">
+        <p class="result-message {{ 'success-text' if success else 'error-text' }}">{{ message }}</p>
+        {% if success and download_url %}
+          <div class="actions left-actions">
+            <a class="primary-button link-button" href="{{ download_url }}">{{ t.download_pdf }}</a>
+          </div>
+        {% endif %}
+
+        {% if logs %}
+          <details class="advanced logs" open>
+            <summary>{{ t.logs }}</summary>
+            <pre>{{ logs }}</pre>
+          </details>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>
