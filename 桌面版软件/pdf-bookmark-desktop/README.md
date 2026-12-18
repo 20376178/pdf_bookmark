@@ -12,30 +12,33 @@
 
 目录开头的 `1.1`、`1.2` 通常是同级小节，`1.2.1` 通常是下一层。点线右端的数字是印刷页码。实际 PDF 页等于印刷页加偏移量。前言常用 `i`、`ii` 编页，正文又从 `1` 开始，遇到这种重新编号的情况，可给例外条目指定实际 PDF 页。当前程序结合链接、文字坐标和 OCR 读取混合排版的目录，仍要对照原页核对容易混淆的数字、字母和型号。
 
-内置联网更新地址：
+## 检查更新
+
+从 1.1.2 起，程序启动后约 1.5 秒在后台读取 GitHub 上的清单，也可手动点击“检查更新”。1.1.1 及更早版本的用户请先从 [Releases](https://github.com/PengJunjie20376178/pdf_bookmark/releases) 下载 `win-v` 标签下的 EXE，关闭程序并替换原文件。通过安装脚本创建快捷方式的用户应替换 `%LOCALAPPDATA%\PDFBookmarkAssistant\PDFBookmarkAssistant.exe`。
 
 ```text
-http://8.134.210.87/releases/pdf-bookmark-desktop/latest.json
+https://raw.githubusercontent.com/PengJunjie20376178/pdf_bookmark/master/updates/desktop.json
 ```
 
 ## 直接运行
 
 ```powershell
-cd 'D:\PDF书签自动生成助手\桌面版软件\pdf-bookmark-desktop'
+Set-Location 'D:\PDF书签自动生成助手\桌面版软件\pdf-bookmark-desktop'
+py -3 -m pip install -r requirements-desktop.txt
 py -3 pdf_bookmark_desktop.py
 ```
 
 ## 打包成 Windows exe
 
 ```powershell
-cd 'D:\PDF书签自动生成助手\桌面版软件\pdf-bookmark-desktop'
+Set-Location 'D:\PDF书签自动生成助手\桌面版软件\pdf-bookmark-desktop'
 py -3 --version
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\build_windows.ps1
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\build_windows.ps1 -ReleaseNotes '本版更新说明'
 ```
 
 `py -3 --version` 显示打包脚本实际使用的 Python 3 版本。`RemoteSigned` 只在本次 PowerShell 进程中生效。脚本默认会安装所需依赖，已装好时可在命令末尾加 `-SkipInstall`。
 
-生成文件：
+打包使用本目录的 `add_pdf_bookmarks_from_toc.py`，同时生成 EXE 和仓库根目录下的 `updates/desktop.json`。
 
 ```text
 dist\PDFBookmarkAssistant.exe
@@ -44,7 +47,7 @@ dist\PDFBookmarkAssistant.exe
 ## 安装到本机
 
 ```powershell
-.\install_windows.ps1
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\install_windows.ps1
 ```
 
 安装后会复制 exe 到 `%LOCALAPPDATA%\PDFBookmarkAssistant`，并创建桌面和开始菜单快捷方式。
@@ -56,8 +59,4 @@ dist\PDFBookmarkAssistant.exe
 
 ## 发布文件
 
-网站下载文件：
-
-```text
-http://8.134.210.87/releases/pdf-bookmark-desktop/PDFBookmarkAssistant.exe
-```
+先在 `pdf_bookmark_desktop.py` 中递增 `APP_VERSION`，再打包。按[手动发布步骤](../../README.md#维护者手动发布)上传 EXE 到 `win-v<版本号>` 的 Release 后推送清单。程序会检查版本、对应的 GitHub 附件 URL 和 SHA256。运行打包版时，校验通过后程序退出并由 PowerShell 替换 EXE、重新启动。直接运行 Python 源码时仅下载文件，不替换解释器。

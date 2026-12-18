@@ -1,6 +1,26 @@
-# 忽略特定目录
+# 本地样本和归档
 测试与调试/
 历史版本/
 
+# 旧部署目录和本机配置
+/app/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python 和测试缓存
+__pycache__/
+*.py[cod]
+*.pyc.*
+.venv/
+.pytest_cache/
+
+# 安装包只上传到 GitHub Releases
 build/
 dist/
+.xpi-stage/
+*.exe
+*.xpi
+*.xpi.zip

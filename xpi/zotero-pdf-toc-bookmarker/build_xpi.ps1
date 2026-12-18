@@ -5,33 +5,35 @@ param(
 $ErrorActionPreference = "Stop"
 $ProjectDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Manifest = Get-Content -LiteralPath (Join-Path $ProjectDir "manifest.json") -Raw -Encoding UTF8 | ConvertFrom-Json
-if (-not $Version) {
-    $Version = $Manifest.version
+if ($Version -and $Version -ne $Manifest.version) {
+    throw "Set the version in manifest.json before building."
+}
+$Version = $Manifest.version
+if ($Version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
+    throw "Expected a version such as 0.3.9 in manifest.json."
 }
 
 $Out = Join-Path (Split-Path -Parent $ProjectDir) ("pdf-toc-bookmarker-{0}.xpi" -f $Version)
 $ZipOut = $Out + ".zip"
-$Stage = Join-Path $ProjectDir ".xpi-stage"
-
-if (Test-Path $Stage) {
-    Remove-Item -LiteralPath $Stage -Recurse -Force
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$Files = @("bootstrap.js", "manifest.json", "README.md", "python/add_pdf_bookmarks_from_toc.py")
+$Files += Get-ChildItem -LiteralPath (Join-Path $ProjectDir "chrome") -Recurse -File | ForEach-Object {
+    $_.FullName.Substring($ProjectDir.Length + 1).Replace('\', '/')
 }
-New-Item -ItemType Directory -Force -Path $Stage | Out-Null
-
-Copy-Item -LiteralPath (Join-Path $ProjectDir "bootstrap.js") -Destination $Stage -Force
-Copy-Item -LiteralPath (Join-Path $ProjectDir "manifest.json") -Destination $Stage -Force
-Copy-Item -LiteralPath (Join-Path $ProjectDir "README.md") -Destination $Stage -Force
-Copy-Item -LiteralPath (Join-Path $ProjectDir "chrome") -Destination $Stage -Recurse -Force
-Copy-Item -LiteralPath (Join-Path $ProjectDir "python") -Destination $Stage -Recurse -Force
-
-if (Test-Path $Out) {
-    Remove-Item -LiteralPath $Out -Force
+$Zip = [System.IO.Compression.ZipFile]::Open($ZipOut, "Create")
+try {
+    foreach ($Name in $Files) {
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($Zip, (Join-Path $ProjectDir $Name), $Name) | Out-Null
+    }
 }
-if (Test-Path $ZipOut) {
-    Remove-Item -LiteralPath $ZipOut -Force
+finally {
+    $Zip.Dispose()
 }
-Compress-Archive -Path (Join-Path $Stage "*") -DestinationPath $ZipOut -Force
 Move-Item -LiteralPath $ZipOut -Destination $Out -Force
-Remove-Item -LiteralPath $Stage -Recurse -Force
+
+& py -3 -B (Join-Path $ProjectDir "make_update_manifest.py") --xpi $Out
+if ($LASTEXITCODE -ne 0) {
+    throw "Could not prepare the Zotero update manifest."
+}
 
 Write-Host $Out

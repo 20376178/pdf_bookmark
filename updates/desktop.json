@@ -1,0 +1,7 @@
+{
+  "app": "PDFBookmarkAssistant",
+  "version": "1.1.2",
+  "download_url": "https://github.com/PengJunjie20376178/pdf_bookmark/releases/download/win-v1.1.2/PDFBookmarkAssistant.exe",
+  "sha256": "12bbb82b0b4c9695731dcbec0f0cc5a506bc8390b5105a7f8ad815d51a6776a0",
+  "notes": "桌面版改用 GitHub 检查更新，下载新版时校验发布地址和 SHA256。"
+}

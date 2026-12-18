@@ -1,13 +1,13 @@
 {
   "manifest_version": 2,
   "name": "Bookmark Tool",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "Add PDF outline bookmarks from a book table of contents in Zotero.",
   "author": "Local",
   "applications": {
     "zotero": {
       "id": "pdf-toc-bookmarker@zotero.local",
-      "update_url": "https://example.com/pdf-toc-bookmarker/updates.json",
+      "update_url": "https://raw.githubusercontent.com/PengJunjie20376178/pdf_bookmark/master/updates/zotero.json",
       "strict_min_version": "9.0.4",
       "strict_max_version": "9.*"
     }

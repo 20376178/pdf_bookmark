@@ -3,9 +3,9 @@
     "pdf-toc-bookmarker@zotero.local": {
       "updates": [
         {
-          "version": "0.3.8",
-          "update_link": "http://8.134.210.87/zotero-pdf-toc-bookmarker/pdf-toc-bookmarker-0.3.8.xpi",
-          "update_hash": "sha256:63a3136cff1a099e9f62100b02d4f5ce580be7fc35f3d986096abb30e4670fa5",
+          "version": "0.3.9",
+          "update_link": "https://github.com/PengJunjie20376178/pdf_bookmark/releases/download/xpi-v0.3.9/pdf-toc-bookmarker-0.3.9.xpi",
+          "update_hash": "sha256:c9a8d99d73244b4ccae43a8ceaaab99f176cf9960aa443c526989c3bb3d6e599",
           "applications": {
             "zotero": {
               "strict_min_version": "9.0.4",

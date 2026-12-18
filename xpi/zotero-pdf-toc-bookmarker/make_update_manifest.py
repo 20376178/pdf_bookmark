@@ -2,11 +2,11 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+from zipfile import ZipFile
 
 
-ADDON_ID = "pdf-toc-bookmarker@zotero.local"
-ZOTERO_MIN_VERSION = "9.0.4"
-ZOTERO_MAX_VERSION = "9.*"
+REPOSITORY = "PengJunjie20376178/pdf_bookmark"
+UPDATE_URL = f"https://raw.githubusercontent.com/{REPOSITORY}/master/updates/zotero.json"
 
 
 def sha256_file(path: Path) -> str:
@@ -18,49 +18,30 @@ def sha256_file(path: Path) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Generate Zotero add-on updates.json for Bookmark Tool."
-    )
-    parser.add_argument("--version", required=True, help="Add-on version, e.g. 0.1.12")
-    parser.add_argument("--xpi", required=True, help="Path to the released .xpi file")
-    parser.add_argument(
-        "--update-link",
-        required=True,
-        help="Public URL that directly downloads the .xpi file",
-    )
-    parser.add_argument(
-        "--allow-http",
-        action="store_true",
-        help="Allow an HTTP update_link. HTTPS is recommended for public releases.",
-    )
-    parser.add_argument(
-        "-o",
-        "--output",
-        default="updates.json",
-        help="Output update manifest path",
-    )
+    parser = argparse.ArgumentParser(description="Prepare the Zotero GitHub release manifest.")
+    parser.add_argument("--xpi", required=True, type=Path)
     args = parser.parse_args()
 
-    xpi = Path(args.xpi)
-    if not xpi.is_file():
-        raise SystemExit(f"XPI not found: {xpi}")
-    if not args.update_link.startswith("https://") and not (
-        args.allow_http and args.update_link.startswith("http://")
-    ):
-        raise SystemExit("update-link must be HTTPS unless --allow-http is provided")
+    xpi = args.xpi
+    with ZipFile(xpi) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+    version = manifest["version"]
+    zotero = manifest["applications"]["zotero"]
+    if xpi.name != f"pdf-toc-bookmarker-{version}.xpi" or zotero["update_url"] != UPDATE_URL:
+        raise SystemExit("XPI filename or update_url does not match the GitHub release.")
 
     data = {
         "addons": {
-            ADDON_ID: {
+            zotero["id"]: {
                 "updates": [
                     {
-                        "version": args.version,
-                        "update_link": args.update_link,
+                        "version": version,
+                        "update_link": f"https://github.com/{REPOSITORY}/releases/download/xpi-v{version}/{xpi.name}",
                         "update_hash": f"sha256:{sha256_file(xpi)}",
                         "applications": {
                             "zotero": {
-                                "strict_min_version": ZOTERO_MIN_VERSION,
-                                "strict_max_version": ZOTERO_MAX_VERSION,
+                                "strict_min_version": zotero["strict_min_version"],
+                                "strict_max_version": zotero["strict_max_version"],
                             }
                         },
                     }
@@ -69,9 +50,10 @@ def main() -> None:
         }
     }
 
-    output = Path(args.output)
-    output.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Wrote {output}")
+    output = Path(__file__).resolve().parents[2] / "updates" / "zotero.json"
+    output.parent.mkdir(exist_ok=True)
+    output.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print(f"Prepared xpi-v{version}: {output}")
 
 
 if __name__ == "__main__":

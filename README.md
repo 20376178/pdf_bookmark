@@ -1,16 +1,15 @@
 # PDF书签自动生成助手
 
-这套工具从 PDF 的目录页提取章节和页码，生成可以在阅读器侧栏点击跳转的书签。本目录归档的 Windows 桌面版为 `1.1.1`，Zotero 插件为 `0.3.8`。
+从 PDF 目录页提取章节和页码，生成可在阅读器侧栏点击跳转的书签。两个版本均在本机处理 PDF。
 
-## 三个目录
+## 下载与安装
 
-| 目录 | 用途 | 常用入口 |
+在 [GitHub Releases](https://github.com/PengJunjie20376178/pdf_bookmark/releases) 按标签前缀找对应版本，展开 **Assets** 下载附件。
+
+| 客户端 | 选择的标签 | 安装方式 |
 | --- | --- | --- |
-| `xpi` | 在 Zotero 中给 PDF 附件添加书签。发布包旁边有插件源码，旧版安装包放在 `历史版本`。 | [插件安装包 0.3.8](./xpi/pdf-toc-bookmarker-0.3.8.xpi) |
-| `app` | 网页版。用户在 `/pdf-bookmark` 上传 PDF，在浏览器中取回处理结果。`pdf-bookmark-web` 包含 Flask 应用、页面和部署配置。 | [网页入口文件](./app/pdf-bookmark-web/app.py) |
-| `桌面版软件` | 在 Windows 本机处理 PDF。`pdf-bookmark-desktop` 包含界面源码、打包和安装脚本，`dist` 存放打包好的程序。 | [Windows 桌面版 1.1.1](./桌面版软件/pdf-bookmark-desktop/dist/PDFBookmarkAssistant.exe) |
-
-三个目录里的 `测试与调试` 保存各版本的测试样本、截图或日志。`app/add_pdf_bookmarks_from_toc.py` 是桌面打包时复制的书签处理脚本，`app/run_syn.bat` 用于把这份脚本同步到网页版服务器。
+| [Windows 桌面版](./桌面版软件/pdf-bookmark-desktop/README.md) | `win-v` 开头 | 下载 `PDFBookmarkAssistant.exe`，直接运行。已有旧版时先退出程序，再替换原 EXE。 |
+| [Zotero 9 插件](./xpi/zotero-pdf-toc-bookmarker/README.md) | `xpi-v` 开头 | 下载 `pdf-toc-bookmarker-版本号.xpi`，在 Zotero 的“工具 → 插件”中通过齿轮菜单从文件安装。需要 Python 3 和插件说明中的依赖。 |
 
 ## 桌面版怎么校验目录
 
@@ -20,6 +19,9 @@
 
 实际 PDF 页 = 印刷页 + 偏移量。例如印刷第 1 页在 PDF 第 11 页，偏移量填 `10`。整本书统一错几页时调整偏移量。只有前言、附录或某一条例外时，可以单独指定那一条的实际 PDF 页。
 
-## 版本号
-| v1.0 | 2026_12_18 | 测试一下git |
-|-|-|-|
+## 历史记录
+
+| 版本 | 日期 | 说明 |
+| --- | --- | --- |
+| v1.0 | 2026-12-18 | 首次 Git 测试 |
+| v1.1 | 2026-12-18 | 配合版本，移除了一些东西 |

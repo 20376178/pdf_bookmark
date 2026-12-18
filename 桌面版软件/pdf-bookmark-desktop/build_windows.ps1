@@ -1,19 +1,12 @@
 param(
     [string]$PythonVersion = "-3",
-    [switch]$SkipInstall
+    [switch]$SkipInstall,
+    [string]$ReleaseNotes = ""
 )
 
 $ErrorActionPreference = "Stop"
 $ProjectDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$SourceScript = Join-Path $ProjectDir "..\..\app\add_pdf_bookmarks_from_toc.py"
-$LocalScript = Join-Path $ProjectDir "add_pdf_bookmarks_from_toc.py"
 $Requirements = Join-Path $ProjectDir "requirements-desktop.txt"
-
-if (-not (Test-Path $SourceScript)) {
-    throw "Cannot find $SourceScript"
-}
-
-Copy-Item -LiteralPath $SourceScript -Destination $LocalScript -Force
 
 function Invoke-Python {
     param([string[]]$Arguments)
@@ -60,6 +53,7 @@ try {
         "pymupdf",
         "pdf_bookmark_desktop.py"
     )
+    Invoke-Python @("-B", "make_update_manifest.py", "--notes=$ReleaseNotes")
 }
 finally {
     Pop-Location

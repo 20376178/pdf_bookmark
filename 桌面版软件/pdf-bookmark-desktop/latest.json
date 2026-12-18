@@ -1,7 +1,0 @@
-{
-  "app": "PDFBookmarkAssistant",
-  "version": "1.1.1",
-  "download_url": "http://8.134.210.87/releases/pdf-bookmark-desktop/PDFBookmarkAssistant.exe",
-  "sha256": "ae749da346debf3e955df356010beba2e1a0676ce5c6d04c7e7a210cb73edcc9",
-  "notes": "每张目录页都用整页 OCR 和 PDF 文字逐条核对，补入图像条目，并在校验窗口标出疑似漏行或页码冲突的页面。"
-}

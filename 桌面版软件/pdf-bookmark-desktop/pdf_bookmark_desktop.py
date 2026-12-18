@@ -25,8 +25,9 @@ from tkinter import ttk
 from toc_review_dialog import ReviewDialog, format_pages
 
 
-APP_VERSION = "1.1.1"
-UPDATE_MANIFEST_URL = "http://8.134.210.87/releases/pdf-bookmark-desktop/latest.json"
+APP_VERSION = "1.1.2"
+GITHUB_REPOSITORY = "PengJunjie20376178/pdf_bookmark"
+UPDATE_MANIFEST_URL = f"https://raw.githubusercontent.com/{GITHUB_REPOSITORY}/master/updates/desktop.json"
 
 TEXT = {
     "zh": {
@@ -81,6 +82,7 @@ TEXT = {
         "no_update": "当前已经是最新版本。",
         "update_available": "发现新版本 {version}，是否现在下载并安装？\n\n{notes}",
         "downloading_update": "正在下载新版本 {version}...",
+        "update_manifest_error": "更新清单中的版本、下载地址或 SHA256 无效。",
         "update_hash_error": "更新文件校验失败，请稍后重试。",
         "update_ready": "新版已下载，软件将关闭并完成更新。更新后会自动重新打开。",
         "update_downloaded": "新版已下载到：\n{path}",
@@ -142,6 +144,7 @@ TEXT = {
         "no_update": "You are already using the latest version.",
         "update_available": "Version {version} is available. Download and install now?\n\n{notes}",
         "downloading_update": "Downloading version {version}...",
+        "update_manifest_error": "Invalid version, download URL or SHA256 in the update manifest.",
         "update_hash_error": "Update file checksum failed. Please try again later.",
         "update_ready": "The new version has been downloaded. The app will close, update, and reopen.",
         "update_downloaded": "The new version was downloaded to:\n{path}",
@@ -181,8 +184,26 @@ def default_output_path(input_path: Path) -> Path:
 
 
 def version_tuple(version: str) -> tuple[int, ...]:
-    parts = [int(part) for part in re.findall(r"\d+", version)]
-    return tuple(parts or [0])
+    return tuple(int(part) for part in version.split("."))
+
+
+def desktop_download_url(version: str) -> str:
+    return f"https://github.com/{GITHUB_REPOSITORY}/releases/download/win-v{version}/PDFBookmarkAssistant.exe"
+
+
+def valid_update_manifest(manifest: object) -> bool:
+    if not isinstance(manifest, dict):
+        return False
+    version = manifest.get("version")
+    sha256 = manifest.get("sha256")
+    return (
+        manifest.get("app") == "PDFBookmarkAssistant"
+        and isinstance(version, str)
+        and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version) is not None
+        and manifest.get("download_url") == desktop_download_url(version)
+        and isinstance(sha256, str)
+        and re.fullmatch(r"[a-fA-F0-9]{64}", sha256) is not None
+    )
 
 
 def sha256_file(path: Path) -> str:
@@ -531,8 +552,9 @@ class PdfBookmarkApp(tk.Tk):
         try:
             with urllib.request.urlopen(UPDATE_MANIFEST_URL, timeout=12) as response:
                 manifest = json.loads(response.read().decode("utf-8"))
-            latest = str(manifest.get("version", "")).strip()
-            if latest and version_tuple(latest) > version_tuple(APP_VERSION):
+            if not valid_update_manifest(manifest):
+                raise ValueError(self.t("update_manifest_error"))
+            if version_tuple(manifest["version"]) > version_tuple(APP_VERSION):
                 self.events.put(("update_available", manifest))
             else:
                 self.events.put(("update_none", silent))
@@ -540,16 +562,16 @@ class PdfBookmarkApp(tk.Tk):
             self.events.put(("update_error", (silent, str(exc))))
 
     def start_update_download(self, manifest: dict[str, object]) -> None:
-        version = str(manifest.get("version", "")).strip() or "latest"
+        version = str(manifest["version"])
         self.status_var.set(self.t("downloading_update", version=version))
         self.update_worker = threading.Thread(target=self.download_update_worker, args=(manifest,), daemon=True)
         self.update_worker.start()
 
     def download_update_worker(self, manifest: dict[str, object]) -> None:
         try:
-            version = str(manifest.get("version", "")).strip() or "latest"
+            version = str(manifest["version"])
             download_url = str(manifest["download_url"])
-            expected_sha = str(manifest.get("sha256", "")).lower().replace("sha256:", "").strip()
+            expected_sha = str(manifest["sha256"]).lower()
             target = Path(sys.executable).resolve() if getattr(sys, "frozen", False) else None
             temp_exe = Path(tempfile.gettempdir()) / f"PDFBookmarkAssistant-{version}.exe"
 
@@ -561,7 +583,7 @@ class PdfBookmarkApp(tk.Tk):
                     file.write(chunk)
 
             actual_sha = sha256_file(temp_exe)
-            if expected_sha and actual_sha != expected_sha:
+            if actual_sha != expected_sha:
                 temp_exe.unlink(missing_ok=True)
                 raise RuntimeError(self.t("update_hash_error"))
 
